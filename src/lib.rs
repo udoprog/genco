@@ -112,9 +112,9 @@
 //!
 //! <br>
 //!
-//! [`quote_in!`]: <https://docs.rs/genco/latest/genco/macro.quote_in.html>
-//! [`quote!`]: <https://docs.rs/genco/latest/genco/macro.quote.html>
-//! [`quoted()`]: <https://docs.rs/genco/latest/genco/tokens/fn.quoted.html>
+//! [`quote_in!`]: macro@crate::quote_in
+//! [`quote!`]: macro@crate::quote
+//! [`quoted()`]: crate::tokens::quoted
 //! [c-example]: <https://github.com/udoprog/genco/blob/master/examples/c.rs>
 //! [c]: crate::lang::c
 //! [c#-example]: <https://github.com/udoprog/genco/blob/master/examples/csharp.rs>
@@ -126,9 +126,9 @@
 //! [html-example]: <https://github.com/udoprog/genco/blob/master/examples/html.rs>
 //! [html]: crate::lang::html
 //! [impl_lang!]: crate::impl_lang!
-//! [import statements]: <https://docs.rs/genco/latest/genco/macro.quote.html#imports>
+//! [import statements]: macro@crate::quote#imports
 //! [indentation is meaningful]: <https://docs.python.org/3/faq/design.html#why-does-python-use-indentation-for-grouping-of-statements>
-//! [interpolate]: <https://docs.rs/genco/latest/genco/macro.quote.html#quoted-string-interpolation>
+//! [interpolate]: macro@crate::quote#quoted-string-interpolation
 //! [java-example]: <https://github.com/udoprog/genco/blob/master/examples/java.rs>
 //! [java]: crate::lang::java
 //! [js-example]: <https://github.com/udoprog/genco/blob/master/examples/js.rs>
@@ -140,14 +140,14 @@
 //! [Open an issue!]: <https://github.com/udoprog/genco/issues/new>
 //! [python-example]: <https://github.com/udoprog/genco/blob/master/examples/python.rs>
 //! [python]: crate::lang::python
-//! [quote strings]: <https://docs.rs/genco/latest/genco/macro.quote.html#string-quoting>
+//! [quote strings]: macro@crate::quote#string-quoting
 //! [rust-example]: <https://github.com/udoprog/genco/blob/master/examples/rust.rs>
 //! [rust]: crate::lang::rust
 //! [solve namespace conflicts]: crate::lang::csharp::import
 //! [swift-example]: <https://github.com/udoprog/genco/blob/master/examples/swift.rs>
 //! [swift]: crate::lang::swift
 //! [token streams]: crate::tokens::Tokens
-//! [whitespace detection]: <https://docs.rs/genco/latest/genco/macro.quote.html#whitespace-detection>
+//! [whitespace detection]: macro@crate::quote#whitespace-detection
 
 #![deny(missing_docs)]
 #![deny(rustdoc::broken_intra_doc_links)]
