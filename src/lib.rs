@@ -116,37 +116,37 @@
 //! [`quote!`]: <https://docs.rs/genco/latest/genco/macro.quote.html>
 //! [`quoted()`]: <https://docs.rs/genco/latest/genco/tokens/fn.quoted.html>
 //! [c-example]: <https://github.com/udoprog/genco/blob/master/examples/c.rs>
-//! [c]: <https://docs.rs/genco/latest/genco/lang/c/index.html>
+//! [c]: crate::lang::c
 //! [c#-example]: <https://github.com/udoprog/genco/blob/master/examples/csharp.rs>
-//! [c#]: <https://docs.rs/genco/latest/genco/lang/csharp/index.html>
+//! [c#]: crate::lang::csharp
 //! [dart-example]: <https://github.com/udoprog/genco/blob/master/examples/dart.rs>
-//! [dart]: <https://docs.rs/genco/latest/genco/lang/dart/index.html>
+//! [dart]: crate::lang::dart
 //! [go-example]: <https://github.com/udoprog/genco/blob/master/examples/go.rs>
-//! [go]: <https://docs.rs/genco/latest/genco/lang/go/index.html>
+//! [go]: crate::lang::go
 //! [html-example]: <https://github.com/udoprog/genco/blob/master/examples/html.rs>
-//! [html]: <https://docs.rs/genco/latest/genco/lang/html/index.html>
-//! [impl_lang!]: <https://docs.rs/genco/latest/genco/macro.impl_lang.html>
+//! [html]: crate::lang::html
+//! [impl_lang!]: crate::impl_lang!
 //! [import statements]: <https://docs.rs/genco/latest/genco/macro.quote.html#imports>
 //! [indentation is meaningful]: <https://docs.python.org/3/faq/design.html#why-does-python-use-indentation-for-grouping-of-statements>
 //! [interpolate]: <https://docs.rs/genco/latest/genco/macro.quote.html#quoted-string-interpolation>
 //! [java-example]: <https://github.com/udoprog/genco/blob/master/examples/java.rs>
-//! [java]: <https://docs.rs/genco/latest/genco/lang/java/index.html>
+//! [java]: crate::lang::java
 //! [js-example]: <https://github.com/udoprog/genco/blob/master/examples/js.rs>
-//! [js]: <https://docs.rs/genco/latest/genco/lang/js/index.html>
+//! [js]: crate::lang::js
 //! [kotlin-example]: <https://github.com/udoprog/genco/blob/master/examples/kotlin.rs>
-//! [kotlin]: <https://docs.rs/genco/latest/genco/lang/kotlin/index.html>
+//! [kotlin]: crate::lang::kotlin
 //! [nix-example]: <https://github.com/udoprog/genco/blob/master/examples/nix.rs>
-//! [nix]: <https://docs.rs/genco/latest/genco/lang/nix/index.html>
+//! [nix]: crate::lang::nix
 //! [Open an issue!]: <https://github.com/udoprog/genco/issues/new>
 //! [python-example]: <https://github.com/udoprog/genco/blob/master/examples/python.rs>
-//! [python]: <https://docs.rs/genco/latest/genco/lang/python/index.html>
+//! [python]: crate::lang::python
 //! [quote strings]: <https://docs.rs/genco/latest/genco/macro.quote.html#string-quoting>
 //! [rust-example]: <https://github.com/udoprog/genco/blob/master/examples/rust.rs>
-//! [rust]: <https://docs.rs/genco/latest/genco/lang/rust/index.html>
-//! [solve namespace conflicts]: <https://docs.rs/genco/latest/genco/lang/csharp/fn.import.html>
+//! [rust]: crate::lang::rust
+//! [solve namespace conflicts]: crate::lang::csharp::import
 //! [swift-example]: <https://github.com/udoprog/genco/blob/master/examples/swift.rs>
-//! [swift]: <https://docs.rs/genco/latest/genco/lang/swift/index.html>
-//! [token streams]: <https://docs.rs/genco/latest/genco/tokens/struct.Tokens.html>
+//! [swift]: crate::lang::swift
+//! [token streams]: crate::tokens::Tokens
 //! [whitespace detection]: <https://docs.rs/genco/latest/genco/macro.quote.html#whitespace-detection>
 
 #![deny(missing_docs)]
