@@ -298,9 +298,7 @@ impl<'a> StringParser<'a> {
                     let content;
                     let end = syn::parenthesized!(content in input).span;
 
-                    let (req, stream) = crate::quote::Quote::new(self.cx)
-                        .with_span(content.span())
-                        .parse(&content)?;
+                    let (req, stream) = crate::quote::Quote::new(self.cx).parse(&content)?;
                     requirements.merge_with(req);
                     let start = Cursor::from_span(start.span());
                     let end = Cursor::from_span(end.span());

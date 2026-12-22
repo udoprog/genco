@@ -410,9 +410,8 @@ compile_error!("genco: The `alloc` feature must be enabled");
 /// Interpolated values are specified with `$(<quoted>)`. And `$` itself is
 /// escaped by repeating it twice through `$$`. Both apply inside of `()`, `[]`,
 /// and `{}` in the string as well. The `<quoted>` section is
-/// interpreted the same as in the [`quote!`] macro, but is whitespace sensitive.
-/// This means that `$(foo)` is not the same as `$(foo )` since the latter will
-/// have a space preserved at the end.
+/// interpreted the same as in the [`quote!`] macro, so whitespace at its start
+/// and end is ignored and `$( foo )` is the same as `$(foo)`.
 ///
 /// ```
 /// use genco::prelude::*;
@@ -426,6 +425,9 @@ compile_error!("genco: The `alloc` feature must be enabled");
 /// assert_eq!("\"Hello 😊 ${a + b}\"", t.to_string()?);
 ///
 /// let t: js::Tokens = quote!($[str](Hello $[const](smile) $(world)));
+/// assert_eq!("`Hello 😊 ${world}`", t.to_string()?);
+///
+/// let t: js::Tokens = quote!($[str](Hello $[const](smile) $( world )));
 /// assert_eq!("`Hello 😊 ${world}`", t.to_string()?);
 /// # Ok::<_, genco::fmt::Error>(())
 /// ```

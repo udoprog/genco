@@ -173,3 +173,26 @@ fn test_dart_shorthand_followed_by_text() -> genco::fmt::Result {
     assert_eq!("\"${name}A\"", t.to_string()?);
     Ok(())
 }
+
+#[test]
+fn test_whitespace_around_interpolation() -> genco::fmt::Result {
+    let t: js::Tokens = quote!($[str]($(foo )|$( foo )|$(a + b )|));
+    assert_eq!("`${foo}|${foo}|${a + b}|`", t.to_string()?);
+
+    let t: dart::Tokens = quote!($[str]($( foo )));
+    assert_eq!("\"$foo\"", t.to_string()?);
+    Ok(())
+}
+
+#[test]
+fn test_multiline_interpolation() -> genco::fmt::Result {
+    let t: js::Tokens = quote!($[str](a $(foo(
+        x,
+        y)) b));
+    assert_eq!("`a ${foo(x,\ny)} b`", t.to_string()?);
+
+    let t: js::Tokens = quote!($[str]($((a,
+        b))));
+    assert_eq!("`${(a,b)}`", t.to_string()?);
+    Ok(())
+}
