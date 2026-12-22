@@ -47,7 +47,9 @@
 
 use core::fmt::Write as _;
 
+use alloc::borrow::Cow;
 use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::format;
 use alloc::string::String;
 
 use crate::fmt;
@@ -198,9 +200,9 @@ impl Config {
     /// Configure the path to the current module being renderer.
     ///
     /// This setting will determine what path imports are renderer relative
-    /// towards. So importing a module from `"foo/bar.js"`, and setting this to
-    /// `"foo/baz.js"` will cause the import to be rendered relatively as
-    /// `"../bar.js"`.
+    /// towards, which is the directory of the current module. So importing a
+    /// module from `"foo/bar.js"`, and setting this to `"foo/baz.js"` will cause
+    /// the import to be rendered relatively as `"./bar.js"`.
     ///
     /// # Examples
     ///
@@ -227,7 +229,7 @@ impl Config {
     ///
     /// assert_eq!(
     ///     vec![
-    ///         "import {Foo1, Foo2} from \"../bar.js\";",
+    ///         "import {Foo1, Foo2} from \"./bar.js\";",
     ///         "import React from \"react\";",
     ///         "",
     ///         "Foo1",
@@ -397,7 +399,8 @@ pub enum Module {
     /// A module imported from a specific path.
     ///
     /// The path will be relativized according to the module specified in the
-    /// [Config::with_module_path].
+    /// [Config::with_module_path]. Unless it starts with `/` or `../`, it is
+    /// rendered with a leading `./`.
     Path(RelativePathBuf),
     /// A globally imported module.
     Global(ItemStr),
@@ -528,11 +531,32 @@ impl JavaScript {
 
         fn render_from(t: &mut js::Tokens, module_path: Option<&RelativePath>, module: &Module) {
             quote_in! { *t =>
-                $(match (module_path, module) {
-                    (_, Module::Global(from)) => $(quoted(from)),
-                    (None, Module::Path(path)) => $(quoted(path.as_str())),
-                    (Some(module_path), Module::Path(path)) => $(quoted(module_path.relative(path).as_str())),
+                $(match module {
+                    Module::Global(from) => $(quoted(from)),
+                    Module::Path(path) => $(quoted(specifier(module_path, path))),
                 })
+            }
+        }
+
+        /// A specifier which doesn't start with `/`, `./` or `../` is looked up
+        /// as a package, so paths are prefixed to keep them relative.
+        fn specifier(module_path: Option<&RelativePath>, path: &RelativePath) -> String {
+            // Imports are resolved against the directory of the importing file.
+            let path = match module_path {
+                Some(module_path) => {
+                    let dir = module_path.parent().unwrap_or(module_path);
+                    Cow::Owned(dir.relative(path))
+                }
+                None => Cow::Borrowed(path),
+            };
+
+            match path.as_str() {
+                "" => String::from("."),
+                p @ ("." | "..") => String::from(p),
+                p if p.starts_with('/') || p.starts_with("./") || p.starts_with("../") => {
+                    String::from(p)
+                }
+                p => format!("./{p}"),
             }
         }
     }
