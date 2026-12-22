@@ -780,6 +780,22 @@ compile_error!("genco: The `alloc` feature must be enabled");
 /// will be matched against previously known indentation levels. Failure to
 /// match a previously known level is an error.
 ///
+/// The exception is when there is no indentation to go back to, which happens
+/// when the quoted text starts on the same line as the macro call. The line is
+/// then broken, and the shallower column is what the following lines are
+/// compared against.
+///
+/// ```
+/// use genco::prelude::*;
+///
+/// let tokens: rust::Tokens = quote!(return
+///     x
+///         y);
+///
+/// assert_eq!(vec!["return", "x", "    y"], tokens.to_file_vec()?);
+/// # Ok::<_, genco::fmt::Error>(())
+/// ```
+///
 /// All indentations inserted during the macro will be unrolled at the end of
 /// it. So any trailing indentations will be matched by unindentations.
 ///

@@ -189,10 +189,10 @@ fn test_multiline_interpolation() -> genco::fmt::Result {
     let t: js::Tokens = quote!($[str](a $(foo(
         x,
         y)) b));
-    assert_eq!("`a ${foo(x,\ny)} b`", t.to_string()?);
+    assert_eq!("`a ${foo(\nx,\ny)} b`", t.to_string()?);
 
     let t: js::Tokens = quote!($[str]($((a,
         b))));
-    assert_eq!("`${(a,b)}`", t.to_string()?);
+    assert_eq!("`${(a,\nb)}`", t.to_string()?);
     Ok(())
 }

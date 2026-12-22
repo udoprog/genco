@@ -425,6 +425,10 @@ impl<'a> Encoder<'a> {
 
         let line = to.line.saturating_sub(from.line) > 1;
 
+        // Whether both sides are quoted items, as opposed to one of them being
+        // the parenthesis which surrounds the quoted text.
+        let between_items = self.last.is_some() && to_span.is_some();
+
         if let Some(last_start_column) = self.last_start_column.take() {
             if last_start_column < to.column {
                 self.indents.push((last_start_column, to_span));
@@ -433,7 +437,16 @@ impl<'a> Encoder<'a> {
                 if line {
                     self.output.extend(q::quote!(#r.line();));
                 }
-            } else if last_start_column > to.column {
+            } else if last_start_column == to.column || (between_items && self.indents.is_empty()) {
+                // A column further left with no indentation to go back to
+                // becomes the new base. This happens when the first line starts
+                // on the same line as the macro call.
+                if line {
+                    self.output.extend(q::quote!(#r.line();));
+                } else {
+                    self.output.extend(q::quote!(#r.push();));
+                }
+            } else {
                 while let Some((column, _)) = self.indents.pop() {
                     if column > to.column && !self.indents.is_empty() {
                         self.output.extend(q::quote!(#r.unindent();));
@@ -455,10 +468,6 @@ impl<'a> Encoder<'a> {
 
                     return Err(indentation_error(to.column, column, to_span));
                 }
-            } else if line {
-                self.output.extend(q::quote!(#r.line();));
-            } else {
-                self.output.extend(q::quote!(#r.push();));
             }
         }
 
