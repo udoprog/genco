@@ -20,7 +20,22 @@ impl_lang! {
         type Item = Import;
 
         fn write_quoted(out: &mut fmt::Formatter<'_>, input: &str) -> fmt::Result {
-            super::c_family_write_quoted(out, input)
+            // Escape a `?` which follows another, or the two could start a
+            // trigraph such as `??=`. A string can be written in parts, so what
+            // comes before the input might also end with one.
+            let mut after_question = true;
+
+            for part in input.split_inclusive('?') {
+                if after_question && part == "?" {
+                    out.write_str("\\?")?;
+                } else {
+                    super::c_family_write_quoted(out, part)?;
+                }
+
+                after_question = part.ends_with('?');
+            }
+
+            Ok(())
         }
 
         fn format_file(

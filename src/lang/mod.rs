@@ -187,6 +187,9 @@ where
 /// as they are, and other non-ASCII characters are written as `\uXXXX` or
 /// `\UXXXXXXXX`. It does not suit languages which lack octal escapes or these
 /// short escapes, such as C#, Go or Nix.
+///
+/// `?` is written as is, so the input can form trigraphs such as `??=` in C
+/// before C23. The C language escapes these on its own.
 pub fn c_family_write_quoted(out: &mut fmt::Formatter, input: &str) -> fmt::Result {
     for c in input.chars() {
         match c {

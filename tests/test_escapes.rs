@@ -15,6 +15,20 @@ fn test_c_escapes() -> fmt::Result {
 }
 
 #[test]
+fn test_c_trigraphs() -> fmt::Result {
+    let t: c::Tokens = quote!($(quoted("? a?b ??= ????/")));
+    assert_eq!("\"\\? a?b ?\\?= ?\\?\\?\\?/\"", t.to_string()?);
+
+    // Parts which only form a trigraph together.
+    let t: c::Tokens = quote!($(quoted(quote!($("a?")$("?=")))));
+    assert_eq!("\"a?\\?=\"", t.to_string()?);
+
+    let t: python::Tokens = quote!($(quoted("??=")));
+    assert_eq!("\"??=\"", t.to_string()?);
+    Ok(())
+}
+
+#[test]
 fn test_python_escapes() -> fmt::Result {
     let t: python::Tokens = quote!($(quoted("\u{c}\u{b}\u{11}\u{12}\u{1}a")));
     assert_eq!("\"\\f\\v\\021\\022\\001a\"", t.to_string()?);
