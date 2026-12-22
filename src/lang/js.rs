@@ -280,7 +280,10 @@ pub struct Import {
 impl Import {
     /// Change alias of imported item.
     ///
-    /// This implies that the import is a named import.
+    /// This implies that the import is a named import. It overrides any earlier
+    /// call to [into_default()][Self::into_default] or
+    /// [into_wildcard()][Self::into_wildcard], and is in turn overridden by a
+    /// later call to either of them.
     ///
     /// If this is set, you'll get an import like:
     ///
@@ -325,6 +328,9 @@ impl Import {
 
     /// Convert into a default import.
     ///
+    /// This removes any alias set with [with_alias()][Self::with_alias], and a
+    /// later call to that makes this a named import again.
+    ///
     /// # Examples
     ///
     /// ```
@@ -353,6 +359,9 @@ impl Import {
     }
 
     /// Convert into a wildcard import.
+    ///
+    /// This removes any alias set with [with_alias()][Self::with_alias], and a
+    /// later call to that makes this a named import again.
     ///
     /// # Examples
     ///
@@ -433,7 +442,7 @@ impl JavaScript {
                 }
                 ImportKind::Default => {
                     let module = modules.entry(&import.module).or_default();
-                    module.default_import = Some(&import.name);
+                    module.default_imports.insert(&import.name);
                 }
                 ImportKind::Wildcard => {
                     wildcards.insert((&import.module, &import.name));
@@ -452,11 +461,15 @@ impl JavaScript {
             }
         }
 
-        for (name, module) in modules {
+        for (name, mut module) in modules {
+            // A statement can only have one default import, so the first is
+            // combined with the named imports and the rest get their own.
+            let first = module.default_imports.pop_first();
+
             out.push();
             quote_in! { *out =>
                 import $(ref tokens => {
-                    if let Some(default) = module.default_import {
+                    if let Some(default) = first {
                         tokens.append(ItemStr::from(default));
 
                         if !module.set.is_empty() {
@@ -490,13 +503,20 @@ impl JavaScript {
                     }
                 }) from $(ref t => render_from(t, config.module_path.as_deref(), name));
             };
+
+            for default in module.default_imports {
+                out.push();
+                quote_in! { *out =>
+                    import $default from $(ref t => render_from(t, config.module_path.as_deref(), name));
+                };
+            }
         }
 
         out.line();
 
         #[derive(Default)]
         struct ResolvedModule<'a> {
-            default_import: Option<&'a ItemStr>,
+            default_imports: BTreeSet<&'a ItemStr>,
             set: BTreeSet<ImportedElement<'a>>,
         }
 

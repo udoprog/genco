@@ -190,30 +190,16 @@ enum Module {
 }
 
 impl Module {
-    /// Convert into an aliased import, or keep as same in case that's not
-    /// feasible.
+    /// Convert into an aliased module import.
     fn into_module_aliased<A>(self, alias: A) -> Self
     where
         A: Into<ItemStr>,
     {
         match self {
-            Self::Module { module, .. } => Self::Aliased {
+            Self::Module { module, .. } | Self::Aliased { module, .. } => Self::Aliased {
                 module,
                 alias: alias.into(),
             },
-            other => other,
-        }
-    }
-
-    /// Aliasing a type explicitly means you no longer want to import it by
-    /// module. Set the correct import here.
-    fn into_aliased(self) -> Self {
-        match self {
-            Self::Module { module, .. } => Self::Module {
-                import: Some(ImportMode::Direct),
-                module,
-            },
-            other => other,
         }
     }
 
@@ -222,11 +208,10 @@ impl Module {
     /// See [ImportMode::Direct].
     fn direct(self) -> Self {
         match self {
-            Self::Module { module, .. } => Self::Module {
+            Self::Module { module, .. } | Self::Aliased { module, .. } => Self::Module {
                 module,
                 import: Some(ImportMode::Direct),
             },
-            other => other,
         }
     }
 
@@ -260,6 +245,10 @@ pub struct Import {
 impl Import {
     /// Alias the given type as it's imported.
     ///
+    /// This implies that the import is [direct()]. It overrides any earlier
+    /// call to [qualified()] or [with_module_alias()], and is in turn
+    /// overridden by a later call to either of them.
+    ///
     /// # Examples
     ///
     /// ```
@@ -279,9 +268,13 @@ impl Import {
     /// );
     /// # Ok::<_, genco::fmt::Error>(())
     /// ```
+    ///
+    /// [direct()]: Self::direct()
+    /// [qualified()]: Self::qualified()
+    /// [with_module_alias()]: Self::with_module_alias()
     pub fn with_alias<A: Into<ItemStr>>(self, alias: A) -> Self {
         Self {
-            module: self.module.into_aliased(),
+            module: self.module.direct(),
             alias: Some(alias.into()),
             ..self
         }
@@ -289,7 +282,9 @@ impl Import {
 
     /// Alias the module being imported.
     ///
-    /// This also implies that the import is [qualified()].
+    /// This also implies that the import is [qualified()]. It removes any alias
+    /// set with [with_alias()][Self::with_alias()], and a later call to that or
+    /// to [direct()][Self::direct()] drops the module alias.
     ///
     /// # Examples
     ///
@@ -315,6 +310,7 @@ impl Import {
     pub fn with_module_alias<A: Into<ItemStr>>(self, alias: A) -> Self {
         Self {
             module: self.module.into_module_aliased(alias),
+            alias: None,
             ..self
         }
     }
@@ -327,6 +323,10 @@ impl Import {
     /// `fmt::Debug` instead of `Debug`.
     ///
     /// This is implied if [with_module_alias()][Self::with_module_alias()] is used.
+    ///
+    /// This removes any alias set with [with_alias()][Self::with_alias()], and
+    /// a later call to that or to [direct()][Self::direct()] makes the import
+    /// direct again.
     ///
     /// # Examples
     ///
@@ -350,6 +350,7 @@ impl Import {
     pub fn qualified(self) -> Self {
         Self {
             module: self.module.qualified(),
+            alias: None,
             ..self
         }
     }
@@ -357,6 +358,10 @@ impl Import {
     /// Switch into a direct import mode.
     ///
     /// See [ImportMode::Direct].
+    ///
+    /// This overrides any earlier call to [qualified()][Self::qualified()] or
+    /// [with_module_alias()][Self::with_module_alias()], and is in turn
+    /// overridden by a later call to either of them.
     ///
     /// # Examples
     ///

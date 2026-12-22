@@ -216,7 +216,13 @@ impl Dart {
 
         for import in input.iter_lang() {
             if &*import.path == DART_CORE {
-                continue;
+                if import.alias.is_none() {
+                    continue;
+                }
+
+                // Importing `dart:core` under an alias turns off its implicit
+                // import, which everything else in the file relies on.
+                modules.insert((import.path.clone(), None));
             }
 
             modules.insert((import.path.clone(), import.alias.clone()));

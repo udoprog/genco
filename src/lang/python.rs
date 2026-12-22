@@ -118,6 +118,14 @@ impl TypeModule {
         }
     }
 
+    fn unqualified(self) -> Self {
+        match self {
+            Self::Qualified { module, .. } | Self::Unqualified { module } => {
+                Self::Unqualified { module }
+            }
+        }
+    }
+
     fn with_alias<T>(self, alias: T) -> Self
     where
         T: Into<ItemStr>,
@@ -147,7 +155,10 @@ pub struct Import {
 impl Import {
     /// Configure the imported name with the specified alias.
     ///
-    /// This implies that the import is not qualified.
+    /// This implies that the import is not qualified. It overrides any earlier
+    /// call to [qualified()][Self::qualified] or
+    /// [with_module_alias()][Self::with_module_alias], and is in turn
+    /// overridden by a later call to either of them.
     ///
     /// # Examples
     ///
@@ -173,12 +184,16 @@ impl Import {
         T: Into<ItemStr>,
     {
         Self {
+            module: self.module.unqualified(),
             alias: Some(alias.into()),
             ..self
         }
     }
 
     /// Indicate that the import is qualified (module prefixed).
+    ///
+    /// This removes any alias set with [with_alias()][Self::with_alias], and a
+    /// later call to that makes the import unqualified again.
     ///
     /// # Examples
     ///
@@ -202,13 +217,16 @@ impl Import {
     pub fn qualified(self) -> Self {
         Self {
             module: self.module.qualified(),
+            alias: None,
             ..self
         }
     }
 
-    /// Configure the imported name with the specified alias.
+    /// Alias the module being imported.
     ///
-    /// This implies that the import is qualified.
+    /// This implies that the import is qualified. It removes any alias set
+    /// with [with_alias()][Self::with_alias], and a later call to that drops
+    /// the module alias.
     ///
     /// # Examples
     ///
@@ -235,6 +253,7 @@ impl Import {
     {
         Self {
             module: self.module.with_alias(module_alias),
+            alias: None,
             ..self
         }
     }
