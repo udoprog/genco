@@ -121,6 +121,6 @@ fn test_whitespace_in_groups() -> genco::fmt::Result {
 #[test]
 fn test_escape_in_groups() -> genco::fmt::Result {
     let t: js::Tokens = quote!($[str](($$) [$$a] {$${b}}));
-    assert_eq!("\"($) [$a] {${b}}\"", t.to_string()?);
+    assert_eq!("\"($) [$a] {\\${b}}\"", t.to_string()?);
     Ok(())
 }

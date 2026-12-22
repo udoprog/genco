@@ -21,7 +21,25 @@ impl_lang! {
         type Item = Import;
 
         fn write_quoted(out: &mut fmt::Formatter<'_>, input: &str) -> fmt::Result {
-            super::c_family_write_quoted(out, input)
+            // Nix strings only know a few escapes, everything else is written
+            // as it is.
+            let mut chars = input.chars().peekable();
+
+            while let Some(c) = chars.next() {
+                match c {
+                    '\n' => out.write_str("\\n")?,
+                    '\r' => out.write_str("\\r")?,
+                    '\t' => out.write_str("\\t")?,
+                    '"' => out.write_str("\\\"")?,
+                    '\\' => out.write_str("\\\\")?,
+                    // Would otherwise start an interpolation. A `{` may follow a
+                    // trailing `$` from the next literal.
+                    '$' if matches!(chars.peek(), None | Some('{')) => out.write_str("\\$")?,
+                    c => out.write_char(c)?,
+                }
+            }
+
+            Ok(())
         }
 
         fn format_file(

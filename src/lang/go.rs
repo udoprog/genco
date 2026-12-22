@@ -66,7 +66,25 @@ impl_lang! {
 
         fn write_quoted(out: &mut fmt::Formatter<'_>, input: &str) -> fmt::Result {
             // From: https://golang.org/src/strconv/quote.go
-            super::c_family_write_quoted(out, input)
+            for c in input.chars() {
+                match c {
+                    '\u{0007}' => out.write_str("\\a")?,
+                    '\u{0008}' => out.write_str("\\b")?,
+                    '\u{000c}' => out.write_str("\\f")?,
+                    '\n' => out.write_str("\\n")?,
+                    '\r' => out.write_str("\\r")?,
+                    '\t' => out.write_str("\\t")?,
+                    '\u{000b}' => out.write_str("\\v")?,
+                    '"' => out.write_str("\\\"")?,
+                    '\\' => out.write_str("\\\\")?,
+                    c if c.is_ascii_control() => write!(out, "\\x{:02x}", c as u32)?,
+                    c if c.is_ascii() => out.write_char(c)?,
+                    c if (c as u32) < 0x10000 => write!(out, "\\u{:04x}", c as u32)?,
+                    c => write!(out, "\\U{:08x}", c as u32)?,
+                }
+            }
+
+            Ok(())
         }
 
         fn format_file(

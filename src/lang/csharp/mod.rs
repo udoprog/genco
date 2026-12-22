@@ -2,16 +2,15 @@
 //!
 //! # String Quoting in C#
 //!
-//! Since C# uses UTF-16 internally, but literal strings support C-style family
-//! of escapes.
-//!
-//! See [c_family_write_quoted][super::c_family_write_quoted].
+//! C# string literals support the C-style family of escapes. Control characters
+//! without a short escape and non-ASCII characters are written as `\uXXXX` or
+//! `\UXXXXXXXX`.
 //!
 //! ```rust
 //! use genco::prelude::*;
 //!
 //! let toks: csharp::Tokens = quote!("start π 😊 \n \x7f end");
-//! assert_eq!("\"start \\u03c0 \\U0001f60a \\n \\x7f end\"", toks.to_string()?);
+//! assert_eq!("\"start \\u03c0 \\U0001f60a \\n \\u007f end\"", toks.to_string()?);
 //! # Ok::<_, genco::fmt::Error>(())
 //! ```
 
@@ -43,7 +42,26 @@ impl_lang! {
 
         fn write_quoted(out: &mut fmt::Formatter<'_>, input: &str) -> fmt::Result {
             // From: https://csharpindepth.com/articles/Strings
-            super::c_family_write_quoted(out, input)
+            for c in input.chars() {
+                match c {
+                    '\u{0007}' => out.write_str("\\a")?,
+                    '\u{0008}' => out.write_str("\\b")?,
+                    '\u{000c}' => out.write_str("\\f")?,
+                    '\n' => out.write_str("\\n")?,
+                    '\r' => out.write_str("\\r")?,
+                    '\t' => out.write_str("\\t")?,
+                    '\u{000b}' => out.write_str("\\v")?,
+                    '\'' => out.write_str("\\'")?,
+                    '"' => out.write_str("\\\"")?,
+                    '\\' => out.write_str("\\\\")?,
+                    c if c.is_ascii() && !c.is_ascii_control() => out.write_char(c)?,
+                    // A `\x` escape would absorb any hex digits which follow it.
+                    c if (c as u32) < 0x10000 => write!(out, "\\u{:04x}", c as u32)?,
+                    c => write!(out, "\\U{:08x}", c as u32)?,
+                }
+            }
+
+            Ok(())
         }
 
         fn format_file(

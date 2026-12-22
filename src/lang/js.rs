@@ -120,12 +120,14 @@ impl_lang! {
         fn write_quoted(out: &mut fmt::Formatter<'_>, input: &str) -> fmt::Result {
             // Reference: https://mathiasbynens.be/notes/javascript-escapes
 
-            for c in input.chars() {
+            let mut chars = input.chars().peekable();
+
+            while let Some(c) = chars.next() {
                 match c {
                     // backspace
                     '\u{0008}' => out.write_str("\\b")?,
                     // form feed
-                    '\u{0012}' => out.write_str("\\f")?,
+                    '\u{000c}' => out.write_str("\\f")?,
                     // new line
                     '\n' => out.write_str("\\n")?,
                     // carriage return
@@ -133,13 +135,16 @@ impl_lang! {
                     // horizontal tab
                     '\t' => out.write_str("\\t")?,
                     // vertical tab
-                    '\u{0011}' => out.write_str("\\v")?,
-                    // null character.
-                    '\0' => out.write_str("\\0")?,
+                    '\u{000b}' => out.write_str("\\v")?,
                     // Note: only relevant if we were to use single-quoted strings.
                     // '\'' => out.write_str("\\'")?,
                     '"' => out.write_str("\\\"")?,
                     '\\' => out.write_str("\\\\")?,
+                    // Strings with interpolation are template literals. These
+                    // escapes are valid in double-quoted strings too. A `{` may
+                    // follow a trailing `$` from the next literal.
+                    '`' => out.write_str("\\`")?,
+                    '$' if matches!(chars.peek(), None | Some('{')) => out.write_str("\\$")?,
                     c if !c.is_control() => out.write_char(c)?,
                     c if (c as u32) < 0x100 => {
                         write!(out, "\\x{:02x}", c as u32)?;

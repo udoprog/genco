@@ -178,8 +178,11 @@ where
 ///
 /// See <https://en.wikipedia.org/wiki/Escape_sequences_in_C>.
 ///
-/// This is one of the more common escape sequences and is provided here so you
-/// can use it if a language you've implemented requires it.
+/// The output suits C, C++ and Python: ASCII control characters without a
+/// short escape are written in three-digit octal, U+0080 to U+009F are written
+/// as they are, and other non-ASCII characters are written as `\uXXXX` or
+/// `\UXXXXXXXX`. It does not suit languages which lack octal escapes or these
+/// short escapes, such as C#, Go or Nix.
 pub fn c_family_write_quoted(out: &mut fmt::Formatter, input: &str) -> fmt::Result {
     for c in input.chars() {
         match c {
@@ -188,7 +191,7 @@ pub fn c_family_write_quoted(out: &mut fmt::Formatter, input: &str) -> fmt::Resu
             // backspace
             '\u{0008}' => out.write_str("\\b")?,
             // form feed
-            '\u{0012}' => out.write_str("\\f")?,
+            '\u{000c}' => out.write_str("\\f")?,
             // new line
             '\n' => out.write_str("\\n")?,
             // carriage return
@@ -196,18 +199,15 @@ pub fn c_family_write_quoted(out: &mut fmt::Formatter, input: &str) -> fmt::Resu
             // horizontal tab
             '\t' => out.write_str("\\t")?,
             // vertical tab
-            '\u{0011}' => out.write_str("\\v")?,
+            '\u{000b}' => out.write_str("\\v")?,
             '\'' => out.write_str("\\'")?,
             '"' => out.write_str("\\\"")?,
             '\\' => out.write_str("\\\\")?,
-            ' ' => out.write_char(' ')?,
-            c if c.is_ascii() => {
-                if !c.is_control() {
-                    out.write_char(c)?
-                } else {
-                    write!(out, "\\x{:02x}", c as u32)?;
-                }
-            }
+            // A `\x` escape would absorb any hex digits which follow it.
+            c if c.is_ascii_control() => write!(out, "\\{:03o}", c as u32)?,
+            // C doesn't allow these to be written as universal character names.
+            '\u{0080}'..='\u{009f}' => out.write_char(c)?,
+            c if c.is_ascii() => out.write_char(c)?,
             c if (c as u32) < 0x10000 => {
                 write!(out, "\\u{:04x}", c as u32)?;
             }
