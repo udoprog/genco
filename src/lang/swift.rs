@@ -20,7 +20,7 @@ use alloc::collections::BTreeSet;
 use crate::fmt;
 use crate::tokens::ItemStr;
 
-/// Tokens container specialization for Rust.
+/// Tokens container specialization for Swift.
 pub type Tokens = crate::Tokens<Swift>;
 
 impl_lang! {

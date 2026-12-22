@@ -117,36 +117,36 @@ fn main() {
 [`quote_in!`]: https://docs.rs/genco/latest/genco/macro.quote_in.html
 [`quote!`]: https://docs.rs/genco/latest/genco/macro.quote.html
 [`quoted()`]: https://docs.rs/genco/latest/genco/tokens/fn.quoted.html
-[c-example]: <https://github.com/udoprog/genco/blob/master/examples/c.rs>
+[c-example]: <https://github.com/udoprog/genco/blob/main/examples/c.rs>
 [c]: https://docs.rs/genco/latest/genco/lang/c/index.html
-[c#-example]: <https://github.com/udoprog/genco/blob/master/examples/csharp.rs>
+[c#-example]: <https://github.com/udoprog/genco/blob/main/examples/csharp.rs>
 [c#]: https://docs.rs/genco/latest/genco/lang/csharp/index.html
-[dart-example]: <https://github.com/udoprog/genco/blob/master/examples/dart.rs>
+[dart-example]: <https://github.com/udoprog/genco/blob/main/examples/dart.rs>
 [dart]: https://docs.rs/genco/latest/genco/lang/dart/index.html
-[go-example]: <https://github.com/udoprog/genco/blob/master/examples/go.rs>
+[go-example]: <https://github.com/udoprog/genco/blob/main/examples/go.rs>
 [go]: https://docs.rs/genco/latest/genco/lang/go/index.html
-[html-example]: <https://github.com/udoprog/genco/blob/master/examples/html.rs>
+[html-example]: <https://github.com/udoprog/genco/blob/main/examples/html.rs>
 [html]: https://docs.rs/genco/latest/genco/lang/html/index.html
 [impl_lang!]: https://docs.rs/genco/latest/genco/macro.impl_lang.html
 [import statements]: https://docs.rs/genco/latest/genco/macro.quote.html#imports
 [indentation is meaningful]: <https://docs.python.org/3/faq/design.html#why-does-python-use-indentation-for-grouping-of-statements>
 [interpolate]: https://docs.rs/genco/latest/genco/macro.quote.html#quoted-string-interpolation
-[java-example]: <https://github.com/udoprog/genco/blob/master/examples/java.rs>
+[java-example]: <https://github.com/udoprog/genco/blob/main/examples/java.rs>
 [java]: https://docs.rs/genco/latest/genco/lang/java/index.html
-[js-example]: <https://github.com/udoprog/genco/blob/master/examples/js.rs>
+[js-example]: <https://github.com/udoprog/genco/blob/main/examples/js.rs>
 [js]: https://docs.rs/genco/latest/genco/lang/js/index.html
-[kotlin-example]: <https://github.com/udoprog/genco/blob/master/examples/kotlin.rs>
+[kotlin-example]: <https://github.com/udoprog/genco/blob/main/examples/kotlin.rs>
 [kotlin]: https://docs.rs/genco/latest/genco/lang/kotlin/index.html
-[nix-example]: <https://github.com/udoprog/genco/blob/master/examples/nix.rs>
+[nix-example]: <https://github.com/udoprog/genco/blob/main/examples/nix.rs>
 [nix]: https://docs.rs/genco/latest/genco/lang/nix/index.html
 [Open an issue!]: <https://github.com/udoprog/genco/issues/new>
-[python-example]: <https://github.com/udoprog/genco/blob/master/examples/python.rs>
+[python-example]: <https://github.com/udoprog/genco/blob/main/examples/python.rs>
 [python]: https://docs.rs/genco/latest/genco/lang/python/index.html
 [quote strings]: https://docs.rs/genco/latest/genco/macro.quote.html#string-quoting
-[rust-example]: <https://github.com/udoprog/genco/blob/master/examples/rust.rs>
+[rust-example]: <https://github.com/udoprog/genco/blob/main/examples/rust.rs>
 [rust]: https://docs.rs/genco/latest/genco/lang/rust/index.html
 [solve namespace conflicts]: https://docs.rs/genco/latest/genco/lang/csharp/fn.import.html
-[swift-example]: <https://github.com/udoprog/genco/blob/master/examples/swift.rs>
+[swift-example]: <https://github.com/udoprog/genco/blob/main/examples/swift.rs>
 [swift]: https://docs.rs/genco/latest/genco/lang/swift/index.html
 [token streams]: https://docs.rs/genco/latest/genco/tokens/struct.Tokens.html
 [whitespace detection]: https://docs.rs/genco/latest/genco/macro.quote.html#whitespace-detection

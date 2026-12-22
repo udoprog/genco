@@ -138,7 +138,7 @@ pub trait Lang: Sized {
 /// Marker trait indicating that a language supports
 /// [quoted string interpolation].
 ///
-/// [quoted string interpolation]: https://docs.rs/genco/0/genco/macro.quote.html#quoted-string-interpolation
+/// [quoted string interpolation]: macro@crate::quote#quoted-string-interpolation
 pub trait LangSupportsEval: Lang {}
 
 /// Dummy implementation for a language.

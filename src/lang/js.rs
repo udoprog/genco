@@ -55,7 +55,7 @@ use crate::tokens::ItemStr;
 
 use relative_path::{RelativePath, RelativePathBuf};
 
-/// Tokens container specialization for Rust.
+/// Tokens container specialization for JavaScript.
 pub type Tokens = crate::Tokens<JavaScript>;
 
 impl crate::lang::LangSupportsEval for JavaScript {}

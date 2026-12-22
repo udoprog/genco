@@ -7,28 +7,32 @@
 //! ```rust
 //! use genco::prelude::*;
 //!
-//! let toks: js::Tokens = quote! {
-//!     function foo(v) {
-//!         return v + ", World";
+//! let toks: go::Tokens = quote! {
+//!     func foo(v string) string {
+//!         return v + ", World"
 //!     }
 //!
-//!     foo("Hello");
+//!     func main() {
+//!         foo("Hello")
+//!     }
 //! };
 //!
 //! assert_eq!(
 //!     vec![
-//!         "function foo(v) {",
-//!         "    return v + \", World\";",
+//!         "func foo(v string) string {",
+//!         "    return v + \", World\"",
 //!         "}",
 //!         "",
-//!         "foo(\"Hello\");",
+//!         "func main() {",
+//!         "    foo(\"Hello\")",
+//!         "}",
 //!     ],
 //!     toks.to_file_vec()?
 //! );
 //! # Ok::<_, genco::fmt::Error>(())
 //! ```
 //!
-//! String quoting in JavaScript:
+//! String quoting in Go:
 //!
 //! ```rust
 //! use genco::prelude::*;

@@ -2,8 +2,8 @@
 //!
 //! # String Quoting in Dart
 //!
-//! Since Java uses UTF-16 internally, string quoting for high unicode
-//! characters is done through surrogate pairs, as seen with the 😊 below.
+//! Any non-control character is embedded directly into the string literal. `$`
+//! is escaped, since it would otherwise start an interpolation.
 //!
 //! ```rust
 //! use genco::prelude::*;
@@ -15,8 +15,8 @@
 //!
 //! # String Interpolation in Dart
 //!
-//! Strings can be interpolated in Dart, by using the special `$_(<string>)`
-//! escape sequence.
+//! Strings can be interpolated in Dart, by using the special
+//! `$[str](<content>)` escape sequence.
 //!
 //! ```rust
 //! use genco::prelude::*;

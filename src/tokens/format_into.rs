@@ -48,8 +48,8 @@ where
     fn format_into(self, tokens: &mut Tokens<L>);
 }
 
-/// Formatting a reference to a token stream is exactly the same as extending
-/// the token stream with a copy of the stream being formatted.
+/// Formatting a token stream is exactly the same as extending the token stream
+/// with the stream being formatted.
 ///
 /// # Examples
 ///
@@ -266,7 +266,7 @@ where
     }
 }
 
-/// Refcounted strings are moved into the token stream without copying.
+/// Refcounted strings are copied into the token stream.
 ///
 /// # Examples
 ///
@@ -292,8 +292,7 @@ where
     }
 }
 
-/// Refcounted strings are cloned and moved into the token stream without
-/// copying.
+/// References to refcounted strings are copied into the token stream.
 ///
 /// # Examples
 ///

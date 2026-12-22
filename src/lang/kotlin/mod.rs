@@ -27,8 +27,6 @@ use alloc::string::{String, ToString};
 /// Tokens container specialized for Kotlin.
 pub type Tokens = crate::Tokens<Kotlin>;
 
-// This trait implementation signals to genco that the Kotlin language
-// supports evaluation constructs like `$(if ...)` in `quote!`.
 impl genco::lang::LangSupportsEval for Kotlin {}
 
 impl_lang! {

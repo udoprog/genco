@@ -31,7 +31,7 @@ use crate::tokens::{FormatInto, Item, ItemStr, Kind, Register};
 ///   tokens.
 /// * Only one [`push`] occurs in sequence and indicates that the next token
 ///   should be spaced onto a new line.
-/// * A [`line`] is never by a [`push`] since it would have no effect. A line
+/// * A [`line`] is never followed by a [`push`] since it would have no effect. A line
 ///   ensures an empty line between two tokens.
 ///
 /// ```
@@ -147,7 +147,7 @@ where
     /// the argument's behavior customizable. Most primitive types have built-in
     /// implementations of [`FormatInto`] treating them as raw tokens.
     ///
-    /// Most notabley, things implementing [`FormatInto`] can be used as
+    /// Most notably, things implementing [`FormatInto`] can be used as
     /// arguments for [interpolation] in the [`quote!`] macro.
     ///
     /// [`quote!`]: crate::quote

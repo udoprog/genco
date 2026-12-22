@@ -145,9 +145,9 @@ pub struct Import {
 }
 
 impl Import {
-    /// Configure the importe name with the specified alias.
+    /// Configure the imported name with the specified alias.
     ///
-    /// This implised that the import is not qualified.
+    /// This implies that the import is not qualified.
     ///
     /// # Examples
     ///

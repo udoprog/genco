@@ -102,7 +102,7 @@ impl_lang! {
 const JAVA_LANG: &str = "java.lang";
 const SEP: &str = ".";
 
-/// Formtat state for Java.
+/// Format state for Java.
 #[derive(Debug, Default)]
 pub struct Format {
     /// Types which has been imported into the local namespace.
