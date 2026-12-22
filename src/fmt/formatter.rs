@@ -216,8 +216,17 @@ impl<'a> Formatter<'a> {
                 Kind::OpenEval if *in_quote => {
                     if cursor.peek::<cursor::Literal>() && cursor.peek1::<cursor::CloseEval>() {
                         let literal = cursor.parse::<cursor::Literal>()?;
-                        L::string_eval_literal(self, config, format, literal)?;
                         cursor.parse::<cursor::CloseEval>()?;
+
+                        // A shorthand like `$name` would absorb the text
+                        // which follows it.
+                        if cursor.continues_identifier() {
+                            L::start_string_eval(self, config, format)?;
+                            self.write_str(literal)?;
+                            L::end_string_eval(self, config, format)?;
+                        } else {
+                            L::string_eval_literal(self, config, format, literal)?;
+                        }
                     } else {
                         L::start_string_eval(self, config, format)?;
 

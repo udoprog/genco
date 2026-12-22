@@ -70,7 +70,7 @@ impl<'a, T> Cursor<'a, T> {
     }
 
     /// Get the next item.
-    pub(super) fn next(&mut self) -> Option<&Item> {
+    pub(super) fn next(&mut self) -> Option<&'a Item> {
         let (first, rest) = self.items.split_first()?;
         self.items = rest;
         Some(first)
@@ -100,8 +100,28 @@ impl<'a, T> Cursor<'a, T> {
         }
     }
 
+    /// Test if what is written next could extend an identifier written now.
+    ///
+    /// Language items can write anything, so they are assumed to.
+    pub(super) fn continues_identifier(&self) -> bool {
+        for item in self.items {
+            match &item.kind {
+                Kind::Literal(literal) => {
+                    if let Some(c) = literal.chars().next() {
+                        return c.is_ascii_alphanumeric() || c == '_';
+                    }
+                }
+                Kind::Indentation(0) => (),
+                Kind::Lang(..) => return true,
+                _ => return false,
+            }
+        }
+
+        false
+    }
+
     #[inline]
-    pub(super) fn parse<P>(&mut self) -> fmt::Result<&P::Output>
+    pub(super) fn parse<P>(&mut self) -> fmt::Result<&'a P::Output>
     where
         P: Parse,
     {

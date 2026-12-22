@@ -89,6 +89,10 @@ pub trait Lang: Sized {
     }
 
     /// A simple, single-literal string evaluation.
+    ///
+    /// This is not used when the text following it starts with an ASCII letter,
+    /// digit or `_`, or could do so. The literal is then written between
+    /// [`Lang::start_string_eval`] and [`Lang::end_string_eval`].
     fn string_eval_literal(
         out: &mut fmt::Formatter<'_>,
         config: &Self::Config,

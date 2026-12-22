@@ -28,6 +28,18 @@
 //! assert_eq!("\"  Hello: ${a + b}  \"", toks.to_string()?);
 //! # Ok::<_, genco::fmt::Error>(())
 //! ```
+//!
+//! The shorthand `$name` is only used for a plain identifier, other than `true`,
+//! `false` and `null`, which the following text does not extend. Anything else
+//! is written as `${..}`.
+//!
+//! ```rust
+//! use genco::prelude::*;
+//!
+//! let toks: dart::Tokens = quote!($[str]($(name)ly $(a.b)));
+//! assert_eq!("\"${name}ly ${a.b}\"", toks.to_string()?);
+//! # Ok::<_, genco::fmt::Error>(())
+//! ```
 
 mod doc_comment;
 pub use self::doc_comment::DocComment;
@@ -63,7 +75,12 @@ impl_lang! {
             _format: &Self::Format,
             literal: &str,
         ) -> fmt::Result {
-            write!(out, "${literal}")?;
+            if is_shorthand_identifier(literal) {
+                write!(out, "${literal}")?;
+            } else {
+                write!(out, "${{{literal}}}")?;
+            }
+
             Ok(())
         }
 
@@ -150,6 +167,15 @@ impl_lang! {
             Ok(())
         }
     }
+}
+
+/// Test if `$literal` interpolates the same thing as `${literal}`.
+fn is_shorthand_identifier(literal: &str) -> bool {
+    literal.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && literal
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_')
+        && !matches!(literal, "true" | "false" | "null")
 }
 
 /// Format state for Dart.

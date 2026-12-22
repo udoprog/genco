@@ -124,3 +124,52 @@ fn test_escape_in_groups() -> genco::fmt::Result {
     assert_eq!("\"($) [$a] {\\${b}}\"", t.to_string()?);
     Ok(())
 }
+
+#[test]
+fn test_dart_shorthand_needs_identifier() -> genco::fmt::Result {
+    let t: dart::Tokens = quote!($[str]($(a.b)));
+    assert_eq!("\"${a.b}\"", t.to_string()?);
+
+    let t: dart::Tokens = quote!($[str]($(foo())));
+    assert_eq!("\"${foo()}\"", t.to_string()?);
+
+    let value = "a$b";
+    let t: dart::Tokens = quote!($[str]($($value)));
+    assert_eq!("\"${a$b}\"", t.to_string()?);
+
+    let value = "1a";
+    let t: dart::Tokens = quote!($[str]($($value)));
+    assert_eq!("\"${1a}\"", t.to_string()?);
+
+    let t: dart::Tokens = quote!($[str]($(_a1) $(this) $(true) $(null)));
+    assert_eq!("\"$_a1 $this ${true} ${null}\"", t.to_string()?);
+    Ok(())
+}
+
+#[test]
+fn test_dart_shorthand_followed_by_text() -> genco::fmt::Result {
+    let t: dart::Tokens = quote!($[str]($(name)ly));
+    assert_eq!("\"${name}ly\"", t.to_string()?);
+
+    let t: dart::Tokens = quote!($[str]($(name)_ $(name)2 $name$[const]("s")));
+    assert_eq!("\"${name}_ ${name}2 ${name}s\"", t.to_string()?);
+
+    let t: dart::Tokens = quote!($[str]($(a)$(b) $(c).d $(e)-f $(g)é $(h)$$ $(i)"j"));
+    assert_eq!("\"$a$b $c.d $e-f $gé $h\\$ $i\\\"j\\\"\"", t.to_string()?);
+
+    let suffix = "ly";
+    let t: dart::Tokens = quote!($[str]($(name)$[const](suffix)));
+    assert_eq!("\"${name}ly\"", t.to_string()?);
+
+    let empty = "";
+    let t: dart::Tokens = quote!($[str]($(name)$[const](empty)ly));
+    assert_eq!("\"${name}ly\"", t.to_string()?);
+
+    let t: dart::Tokens = quote!($[str]($(name)$[const](empty)));
+    assert_eq!("\"$name\"", t.to_string()?);
+
+    let import = dart::import("package:a/a.dart", "A");
+    let t: dart::Tokens = quote!($[str]($(name)$[const](import)));
+    assert_eq!("\"${name}A\"", t.to_string()?);
+    Ok(())
+}
