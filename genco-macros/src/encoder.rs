@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::ast::{Ast, Control, ControlKind, Delimiter, MatchArm};
 use crate::cursor::{Cursor, LineColumn};
 use crate::requirements::Requirements;
@@ -29,6 +31,8 @@ pub(crate) struct Encoder<'a> {
     last: Option<Cursor>,
     /// Which column the last line start on.
     last_start_column: Option<usize>,
+    /// The column of the first item seen on each line.
+    line_columns: BTreeMap<usize, usize>,
     /// Indentation columns.
     indents: Vec<(usize, Option<Span>)>,
     /// Indicates if the encoder has encountered a string which requires eval
@@ -50,6 +54,7 @@ impl<'a> Encoder<'a> {
             output: TokenStream::new(),
             last: None,
             last_start_column: None,
+            line_columns: BTreeMap::new(),
             indents: Vec::new(),
             requirements: Requirements::default(),
         }
@@ -130,7 +135,23 @@ impl<'a> Encoder<'a> {
     }
 
     pub(crate) fn step(&mut self, next: Cursor) -> Result<()> {
-        if let Some(from) = self.from() {
+        let line_column = *self
+            .line_columns
+            .entry(next.start.line)
+            .or_insert(next.start.column);
+
+        // Tokens forwarded through `macro_rules!` are located where the caller
+        // wrote them, so positions can go backwards. Items which only share a
+        // start, like the tokens of a doc comment, have not moved.
+        if matches!(self.last, Some(last) if next.start < last.start) {
+            self.item_buffer.flush(&mut self.output);
+            let Ctxt { receiver, .. } = self.cx;
+            self.output.extend(q::quote!(#receiver.space();));
+
+            // Lines which follow are indented relative to the line that was
+            // returned to, not the one that was left.
+            self.last_start_column = Some(line_column);
+        } else if let Some(from) = self.from() {
             // Insert spacing if appropriate.
             self.tokenize_whitespace(from, next.start, Some(next.span))?;
         }
@@ -381,8 +402,9 @@ impl<'a> Encoder<'a> {
     ) -> Result<()> {
         let Ctxt { receiver: r, .. } = self.cx;
 
-        // Do nothing if empty span.
-        if from == to {
+        // Do nothing if there is no distance to cover. The end of an item can
+        // be located after whatever follows it, see `step`.
+        if to <= from {
             return Ok(());
         }
 
@@ -401,9 +423,7 @@ impl<'a> Encoder<'a> {
         // line.
         self.item_buffer.flush(&mut self.output);
 
-        debug_assert!(from.line < to.line);
-
-        let line = to.line - from.line > 1;
+        let line = to.line.saturating_sub(from.line) > 1;
 
         if let Some(last_start_column) = self.last_start_column.take() {
             if last_start_column < to.column {

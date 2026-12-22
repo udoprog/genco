@@ -1,7 +1,7 @@
 use proc_macro2::Span;
 
 /// Internal line-column abstraction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct LineColumn {
     /// The line.
     pub(crate) line: usize,

@@ -325,6 +325,30 @@ fn test_match() {
 }
 
 #[test]
+fn test_match_arm_attributes() {
+    fn test(value: u32) -> rust::Tokens {
+        quote! {
+            $(match value {
+                #[cfg(any())]
+                0 => removed,
+                #[cfg(all())]
+                1 => kept,
+                #[cfg(all())]
+                #[allow(unused)]
+                2 => { braced },
+                #[cfg(any())]
+                _ if value > 2 => (removed),
+                _ => (other),
+            })
+        }
+    }
+
+    assert_eq!(test(0), vec![static_("other")]);
+    assert_eq!(test(1), vec![static_("kept")]);
+    assert_eq!(test(2), vec![static_("braced")]);
+}
+
+#[test]
 fn test_let() {
     let tokens: rust::Tokens = quote! {
         $(let x = 1) $x

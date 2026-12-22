@@ -191,7 +191,7 @@ impl<'a> Quote<'a> {
         let mut arms = Vec::new();
 
         while !body.is_empty() {
-            let attr = input.call(syn::Attribute::parse_outer)?;
+            let attr = body.call(syn::Attribute::parse_outer)?;
             let pattern = syn::Pat::parse_multi_with_leading_vert(&body)?;
 
             let condition = if body.peek(Token![if]) {
@@ -379,7 +379,7 @@ impl<'a> Quote<'a> {
                         let control = match Control::from_char(name.span(), c) {
                             Some(control) => control,
                             None => {
-                                return Err(syn::Error::new(name.span(), format!("Unsupported control {c:?}, expected one of: '\\n', '\r', ' '")));
+                                return Err(syn::Error::new(name.span(), format!("Unsupported control {c:?}, expected one of: '\\n', '\\r', ' '")));
                             }
                         };
 
