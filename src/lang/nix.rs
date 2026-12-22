@@ -1,20 +1,25 @@
-//! Nix
+//! Specialization for Nix code generation.
+//!
+//! Writing a file adds a header for the imports used by the tokens, including
+//! those used inside the values of [variables][variable()]: the function
+//! arguments, followed by `with` statements and a `let` block.
 
 use core::fmt::Write as _;
 
 use alloc::collections::BTreeSet;
 use alloc::string::ToString;
+use alloc::vec::Vec;
 
 use crate as genco;
 use crate::fmt;
 use crate::quote_in;
 use crate::tokens::ItemStr;
 
-/// Tokens
+/// Tokens of Nix code.
 pub type Tokens = crate::Tokens<Nix>;
 
 impl_lang! {
-    /// Nix
+    /// The Nix language.
     pub Nix {
         type Config = Config;
         type Format = Format;
@@ -48,12 +53,14 @@ impl_lang! {
             config: &Self::Config,
         ) -> fmt::Result {
             let mut header = Tokens::new();
+            let mut imports = Vec::new();
+            collect_imports(tokens, &mut imports);
 
             if !config.scoped {
-                Self::arguments(&mut header, tokens);
+                Self::arguments(&mut header, &imports);
             }
-            Self::withs(&mut header, tokens);
-            Self::imports(&mut header, tokens);
+            Self::withs(&mut header, &imports);
+            Self::imports(&mut header, &imports);
             let format = Format::default();
             header.format(out, config, &format)?;
             tokens.format(out, config, &format)?;
@@ -74,24 +81,24 @@ impl_lang! {
     }
 }
 
-/// Import
+/// Something imported into a Nix file, which is written as its name.
 #[derive(Debug, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub enum Import {
-    /// Argument
+    /// A function argument, see [argument()].
     Argument(ImportArgument),
-    /// Inherit
+    /// An inherited name, see [inherit()].
     Inherit(ImportInherit),
-    /// Variable
+    /// A variable and its value, see [variable()].
     Variable(ImportVariable),
-    /// With
+    /// A name brought into scope by `with`, see [with()].
     With(ImportWith),
 }
 
-/// ImportArgument
+/// A function argument, see [argument()].
 #[derive(Debug, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ImportArgument(ItemStr);
 
-/// ImportInherit
+/// An inherited name, see [inherit()].
 #[derive(Debug, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ImportInherit {
     /// Path
@@ -100,7 +107,7 @@ pub struct ImportInherit {
     name: ItemStr,
 }
 
-/// ImportVariable
+/// A variable and its value, see [variable()].
 #[derive(Debug, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ImportVariable {
     /// Name
@@ -109,7 +116,7 @@ pub struct ImportVariable {
     value: Tokens,
 }
 
-/// ImportWith
+/// A name brought into scope by `with`, see [with()].
 #[derive(Debug, Clone, Hash, PartialOrd, Ord, PartialEq, Eq)]
 pub struct ImportWith {
     /// Argument
@@ -118,7 +125,7 @@ pub struct ImportWith {
     name: ItemStr,
 }
 
-/// Format
+/// State used while formatting Nix, which is empty.
 #[derive(Debug, Default)]
 pub struct Format {}
 
@@ -129,50 +136,43 @@ pub struct Config {
 }
 
 impl Config {
-    /// With scoped
+    /// Configure if the file is scoped, in which case the function arguments
+    /// are left out of the header. `with` statements and the `let` block are
+    /// still written.
     pub fn with_scoped(self, scoped: bool) -> Self {
         Self { scoped }
     }
 }
 
+/// Collect the imports used by the tokens, including those used by the values
+/// of variables at any depth.
+fn collect_imports<'a>(tokens: &'a Tokens, out: &mut Vec<&'a Import>) {
+    for import in tokens.iter_lang() {
+        out.push(import);
+
+        if let Import::Variable(variable) = import {
+            collect_imports(&variable.value, out);
+        }
+    }
+}
+
 impl Nix {
-    fn arguments(out: &mut Tokens, tokens: &Tokens) {
+    fn arguments(out: &mut Tokens, imports: &[&Import]) {
         let mut arguments = BTreeSet::new();
 
-        for imports in tokens.iter_lang() {
-            match imports {
+        for import in imports {
+            let path = match import {
                 Import::Argument(argument) => {
                     arguments.insert(argument.0.to_string());
+                    continue;
                 }
-                Import::Inherit(inherit) => {
-                    let argument = inherit.path.split('.').next();
-                    if let Some(a) = argument {
-                        arguments.insert(a.to_string());
-                    }
-                }
-                Import::Variable(variable) => {
-                    let value = &variable.value;
-                    for import in value.iter_lang() {
-                        match import {
-                            Import::Inherit(inherit) => {
-                                let argument = inherit.path.split('.').next();
-                                if let Some(a) = argument {
-                                    arguments.insert(a.to_string());
-                                }
-                            }
-                            Import::Argument(argument) => {
-                                arguments.insert(argument.0.to_string());
-                            }
-                            _ => (),
-                        }
-                    }
-                }
-                Import::With(with) => {
-                    let argument = with.argument.split('.').next();
-                    if let Some(a) = argument {
-                        arguments.insert(a.to_string());
-                    }
-                }
+                Import::Inherit(inherit) => &inherit.path,
+                Import::With(with) => &with.argument,
+                Import::Variable(..) => continue,
+            };
+
+            if let Some(a) = path.split('.').next() {
+                arguments.insert(a.to_string());
             }
         }
 
@@ -195,11 +195,11 @@ impl Nix {
         out.line();
     }
 
-    fn withs(out: &mut Tokens, tokens: &Tokens) {
+    fn withs(out: &mut Tokens, imports: &[&Import]) {
         let mut withs = BTreeSet::new();
 
-        for imports in tokens.iter_lang() {
-            if let Import::With(with) = imports {
+        for import in imports {
+            if let Import::With(with) = import {
                 withs.insert(&with.argument);
             }
         }
@@ -216,22 +216,16 @@ impl Nix {
         out.line();
     }
 
-    fn imports(out: &mut Tokens, tokens: &Tokens) {
+    fn imports(out: &mut Tokens, imports: &[&Import]) {
         let mut inherits = BTreeSet::new();
         let mut variables = BTreeSet::new();
 
-        for imports in tokens.iter_lang() {
-            match imports {
+        for import in imports {
+            match import {
                 Import::Inherit(inherit) => {
                     inherits.insert((&inherit.path, &inherit.name));
                 }
                 Import::Variable(variable) => {
-                    let value = &variable.value;
-                    for import in value.iter_lang() {
-                        if let Import::Inherit(inherit) = import {
-                            inherits.insert((&inherit.path, &inherit.name));
-                        }
-                    }
                     variables.insert((&variable.name, &variable.value));
                 }
                 _ => (),
@@ -264,6 +258,11 @@ impl Nix {
     }
 }
 
+/// Use a function argument.
+///
+/// Writes `name` to the function arguments of the header, and `name` where it
+/// is used.
+///
 /// ```
 /// use genco::prelude::*;
 ///
@@ -293,6 +292,11 @@ where
     Import::Argument(ImportArgument(name.into()))
 }
 
+/// Inherit `name` from `path`.
+///
+/// Writes `inherit (path) name;` to the `let` block of the header and the first
+/// component of `path` to the function arguments, and `name` where it is used.
+///
 /// ```
 /// use genco::prelude::*;
 ///
@@ -330,6 +334,11 @@ where
     })
 }
 
+/// Define a variable.
+///
+/// Writes `name = value;` to the `let` block of the header along with anything
+/// imported by `value`, and `name` where it is used.
+///
 /// ```
 /// use genco::prelude::*;
 ///
@@ -378,6 +387,11 @@ where
     })
 }
 
+/// Use `name` from the set `argument`.
+///
+/// Writes `with argument;` to the header and the first component of `argument`
+/// to the function arguments, and `name` where it is used.
+///
 /// ```
 /// use genco::prelude::*;
 ///
