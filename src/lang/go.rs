@@ -109,10 +109,10 @@ impl_lang! {
 
     Import(Import) {
         fn format(&self, out: &mut fmt::Formatter<'_>, _: &Config, _: &Format) -> fmt::Result {
-            let package = match &self.alias {
+            let package = match self.import_name() {
                 // a dot import brings names into scope without a prefix.
-                Some(alias) if &**alias == SEP => None,
-                Some(alias) => Some(&**alias),
+                Some(SEP) => None,
+                Some(name) => Some(name),
                 None => self.module.rsplit(MODULE_SEP).next(),
             };
 
@@ -177,6 +177,42 @@ impl Import {
             ..self
         }
     }
+
+    /// The name written out in the `import` declaration, if any.
+    fn import_name(&self) -> Option<&str> {
+        match &self.alias {
+            Some(alias) => Some(alias),
+            None => unversioned_name(&self.module),
+        }
+    }
+}
+
+/// The package name of a module path which ends in a major version, like
+/// `math/rand/v2` or `gopkg.in/yaml.v3`.
+fn unversioned_name(module: &str) -> Option<&str> {
+    fn is_number(s: &str) -> bool {
+        s == "0" || (!s.starts_with('0') && !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+    }
+
+    let (parent, last) = module.rsplit_once(MODULE_SEP)?;
+
+    // `v0` and `v1` are never version suffixes, `k8s.io/api/core/v1` is the
+    // package `v1`.
+    if let Some(version) = last.strip_prefix('v') {
+        if is_number(version) && version != "0" && version != "1" {
+            return parent.rsplit(MODULE_SEP).next();
+        }
+    }
+
+    if module.starts_with("gopkg.in/") {
+        let (name, version) = last.rsplit_once(".v")?;
+
+        if is_number(version) {
+            return Some(name);
+        }
+    }
+
+    None
 }
 
 /// Format for Go.
@@ -203,16 +239,16 @@ impl Go {
         let mut modules = BTreeSet::new();
 
         for import in tokens.iter_lang() {
-            modules.insert((&import.module, import.alias.as_ref()));
+            modules.insert((&import.module, import.import_name()));
         }
 
         if modules.is_empty() {
             return;
         }
 
-        for (module, alias) in modules {
-            match alias {
-                Some(alias) => quote_in!(*out => import $alias $(quoted(module))),
+        for (module, name) in modules {
+            match name {
+                Some(name) => quote_in!(*out => import $name $(quoted(module))),
                 None => quote_in!(*out => import $(quoted(module))),
             }
 
@@ -225,10 +261,16 @@ impl Go {
 
 /// The import of a Go type `import "foo/bar"`.
 ///
-/// Names are prefixed with the last element of the module path. Two modules
-/// ending in the same element, like `text/template` and `html/template`, don't
-/// compile together unless one is given another name with
-/// [`Import::with_alias`].
+/// Names are prefixed with the last element of the module path. A major version
+/// suffix is skipped, which is `/v2` or higher, or `.v0` and higher for
+/// `gopkg.in`. The resulting name is then written out in the import, like
+/// `import rand "math/rand/v2"`, so that it applies even if the package is
+/// called something else.
+///
+/// Two modules resulting in the same name, like `text/template` and
+/// `html/template`, don't compile together unless one is given another name with
+/// [`Import::with_alias`]. The same is needed if the name isn't a valid Go
+/// identifier.
 ///
 /// # Examples
 ///
@@ -246,6 +288,28 @@ impl Go {
 ///        "import \"foo/bar\"",
 ///        "",
 ///        "bar.Debug",
+///     ],
+///     toks.to_file_vec()?
+/// );
+/// # Ok::<_, genco::fmt::Error>(())
+/// ```
+///
+/// A module path with a major version:
+///
+/// ```
+/// use genco::prelude::*;
+///
+/// let int_n = go::import("math/rand/v2", "IntN");
+///
+/// let toks = quote! {
+///     $int_n
+/// };
+///
+/// assert_eq!(
+///     vec![
+///        "import rand \"math/rand/v2\"",
+///        "",
+///        "rand.IntN",
 ///     ],
 ///     toks.to_file_vec()?
 /// );

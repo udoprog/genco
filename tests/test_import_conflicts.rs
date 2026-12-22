@@ -198,3 +198,88 @@ fn test_go_dot_and_blank_alias() -> fmt::Result {
 
     Ok(())
 }
+
+#[test]
+fn test_go_major_version() -> fmt::Result {
+    let int_n = go::import("math/rand/v2", "IntN");
+    let n = go::import("math/rand/v2", "N").with_alias("rand");
+    let scale = go::import("k8s.io/api/autoscaling/v10", "Scale");
+    let marshal = go::import("gopkg.in/yaml.v3", "Marshal");
+    let check = go::import("gopkg.in/check.v1", "C");
+
+    let toks: go::Tokens = quote! {
+        $int_n
+        $n
+        $scale
+        $marshal
+        $check
+    };
+
+    assert_eq!(
+        vec![
+            "import check \"gopkg.in/check.v1\"",
+            "import yaml \"gopkg.in/yaml.v3\"",
+            "import autoscaling \"k8s.io/api/autoscaling/v10\"",
+            "import rand \"math/rand/v2\"",
+            "",
+            "rand.IntN",
+            "rand.N",
+            "autoscaling.Scale",
+            "yaml.Marshal",
+            "check.C",
+        ],
+        toks.to_file_vec()?
+    );
+
+    Ok(())
+}
+
+#[test]
+fn test_go_not_a_major_version() -> fmt::Result {
+    let pod = go::import("k8s.io/api/core/v1", "Pod");
+    let a = go::import("example.com/v0", "A");
+    let b = go::import("example.com/v02", "B");
+    let c = go::import("example.com/foo.v3", "C");
+    let d = go::import("v2", "D");
+
+    let toks: go::Tokens = quote! {
+        $pod
+        $a
+        $b
+        $c
+        $d
+    };
+
+    assert_eq!(
+        vec![
+            "import \"example.com/foo.v3\"",
+            "import \"example.com/v0\"",
+            "import \"example.com/v02\"",
+            "import \"k8s.io/api/core/v1\"",
+            "import \"v2\"",
+            "",
+            "v1.Pod",
+            "v0.A",
+            "v02.B",
+            "foo.v3.C",
+            "v2.D",
+        ],
+        toks.to_file_vec()?
+    );
+
+    Ok(())
+}
+
+#[test]
+fn test_go_alias_over_major_version() -> fmt::Result {
+    let int_n = go::import("math/rand/v2", "IntN").with_alias("random");
+
+    let toks: go::Tokens = quote!($int_n);
+
+    assert_eq!(
+        vec!["import random \"math/rand/v2\"", "", "random.IntN"],
+        toks.to_file_vec()?
+    );
+
+    Ok(())
+}
