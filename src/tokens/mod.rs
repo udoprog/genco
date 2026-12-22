@@ -73,5 +73,5 @@ pub(crate) use self::item::Kind;
 pub use self::item_str::ItemStr;
 pub use self::quoted::{quoted, QuotedFn};
 pub use self::register::{register, Register, RegisterFn};
-pub use self::static_literal::static_literal;
-pub use self::tokens::Tokens;
+pub use self::static_literal::{static_literal, StaticLiteral};
+pub use self::tokens::{ItemRef, Iter, IterLang, Tokens};
