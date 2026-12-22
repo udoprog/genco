@@ -402,6 +402,12 @@ where
     /// A line has no effect unless it's *preceeded* and *followed* by
     /// non-whitespace tokens.
     ///
+    /// Changing the indentation discards a line right before it. To keep the
+    /// line, add it after calling [`indent`] or [`unindent`].
+    ///
+    /// [`indent`]: Self::indent
+    /// [`unindent`]: Self::unindent
+    ///
     /// # Examples
     ///
     /// ```
