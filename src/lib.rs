@@ -408,7 +408,8 @@ compile_error!("genco: The `alloc` feature must be enabled");
 /// ```
 ///
 /// Interpolated values are specified with `$(<quoted>)`. And `$` itself is
-/// escaped by repeating it twice through `$$`. The `<quoted>` section is
+/// escaped by repeating it twice through `$$`. Both apply inside of `()`, `[]`,
+/// and `{}` in the string as well. The `<quoted>` section is
 /// interpreted the same as in the [`quote!`] macro, but is whitespace sensitive.
 /// This means that `$(foo)` is not the same as `$(foo )` since the latter will
 /// have a space preserved at the end.

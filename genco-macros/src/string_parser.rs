@@ -3,6 +3,7 @@
 use core::cell::{Cell, RefCell};
 use core::fmt::Write;
 
+use proc_macro2::extra::DelimSpan;
 use proc_macro2::{Span, TokenStream, TokenTree};
 use syn::parse::{ParseBuffer, ParseStream};
 use syn::spanned::Spanned;
@@ -233,6 +234,18 @@ impl<'a> StringParser<'a> {
         let mut requirements = Requirements::default();
         let encoder = Encoder::new(self.cx, self.start, self.span);
 
+        self.parse_inner(&encoder, &mut requirements, input)?;
+
+        let (options, stream) = encoder.finalize(self.end)?;
+        Ok((options, requirements, stream))
+    }
+
+    fn parse_inner(
+        &self,
+        encoder: &Encoder<'_>,
+        requirements: &mut Requirements,
+        input: ParseStream,
+    ) -> Result<()> {
         while !input.is_empty() {
             if input.peek(syn::Token![$]) && input.peek2(syn::Token![$]) {
                 let start = input.parse::<syn::Token![$]>()?;
@@ -297,13 +310,52 @@ impl<'a> StringParser<'a> {
                 continue;
             }
 
+            // Groups are recursed into, so that their content is treated the
+            // same as the rest of the string.
+            if input.peek(token::Brace) {
+                let content;
+                let braces = syn::braced!(content in input);
+                self.parse_group(encoder, requirements, ['{', '}'], braces.span, &content)?;
+                continue;
+            }
+
+            if input.peek(token::Paren) {
+                let content;
+                let parens = syn::parenthesized!(content in input);
+                self.parse_group(encoder, requirements, ['(', ')'], parens.span, &content)?;
+                continue;
+            }
+
+            if input.peek(token::Bracket) {
+                let content;
+                let brackets = syn::bracketed!(content in input);
+                self.parse_group(encoder, requirements, ['[', ']'], brackets.span, &content)?;
+                continue;
+            }
+
             let tt = input.parse::<TokenTree>()?;
             let cursor = Cursor::from_span(tt.span());
             encoder.extend_tt(&tt, cursor.start, Some(cursor.end))?;
         }
 
-        let (options, stream) = encoder.finalize(self.end)?;
-        Ok((options, requirements, stream))
+        Ok(())
+    }
+
+    fn parse_group(
+        &self,
+        encoder: &Encoder<'_>,
+        requirements: &mut Requirements,
+        [open, close]: [char; 2],
+        span: DelimSpan,
+        content: ParseStream,
+    ) -> Result<()> {
+        let start = Cursor::from_span(span.open());
+        encoder.encode_char(open, start.start, start.end)?;
+
+        self.parse_inner(encoder, requirements, content)?;
+
+        let end = Cursor::from_span(span.close());
+        encoder.encode_char(close, end.start, end.end)
     }
 }
 
