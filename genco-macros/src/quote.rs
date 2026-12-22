@@ -16,7 +16,7 @@ pub(crate) struct Quote<'a> {
     /// Use to modify the initial line/column in case something was processed
     /// before the input was handed off to the quote parser.
     ///
-    /// See [QuoteInParser].
+    /// This is the case for the parentheses of a `join` or a match arm.
     span_start: Option<LineColumn>,
     /// Override the end span of the quote parser.
     ///
