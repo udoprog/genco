@@ -830,6 +830,48 @@ compile_error!("genco: The `alloc` feature must be enabled");
 ///    |         ^^^^^^^
 /// ```
 ///
+/// <br>
+///
+/// **Tokens from `macro_rules!`** — Whitespace is detected from where tokens are
+/// located in the source. Tokens which a `macro_rules!` macro passes on are
+/// located where the macro was called, so mixing them with tokens written in the
+/// macro itself gives unexpected spacing, line breaks or indentation errors.
+/// Quote them on their own and interpolate the result instead:
+///
+/// ```
+/// use genco::prelude::*;
+///
+/// macro_rules! function {
+///     ($($body:tt)*) => {{
+///         let inner: rust::Tokens = quote!($($body)*);
+///
+///         let tokens: rust::Tokens = quote! {
+///             fn test() {
+///                 $inner
+///             }
+///         };
+///
+///         tokens
+///     }};
+/// }
+///
+/// let tokens = function! {
+///     let a = 1;
+///     println!("{a}");
+/// };
+///
+/// assert_eq!(
+///     vec![
+///         "fn test() {",
+///         "    let a = 1;",
+///         "    println!(\"{a}\");",
+///         "}",
+///     ],
+///     tokens.to_file_vec()?,
+/// );
+/// # Ok::<_, genco::fmt::Error>(())
+/// ```
+///
 /// [escape]: #escape-sequences
 pub use genco_macros::quote;
 
