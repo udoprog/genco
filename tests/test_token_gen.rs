@@ -451,48 +451,106 @@ fn test_empty_loop_whitespace() {
 }
 
 #[test]
-fn test_indentation_empty() {
-    let tokens: rust::Tokens = quote! {
-        a
-            $(for _ in 0..3 =>)
-        b
-    };
+fn test_indentation_empty() -> fmt::Result {
+    let none = None::<&str>;
 
-    assert_eq! {
-        tokens,
-        vec![
-            static_("a"),
-            static_("b")
-        ]
-    };
+    let cases: [rust::Tokens; 4] = [
+        quote! {
+            a
+                $(for _ in 0..3 =>)
+            b
+        },
+        quote! {
+            a
+                $(if false {})
+            b
+        },
+        quote! {
+            a
+                $(ref _tokens =>)
+            b
+        },
+        quote! {
+            a
+                $none
+            b
+        },
+    ];
 
-    let tokens: rust::Tokens = quote! {
-        a
-            $(if false {})
-        b
-    };
+    for tokens in cases {
+        assert_eq!(tokens, vec![static_("a"), push(), static_("b")]);
+        assert_eq!(vec!["a", "b"], tokens.to_file_vec()?);
+    }
 
-    assert_eq! {
-        tokens,
-        vec![
-            static_("a"),
-            static_("b")
-        ]
-    };
+    Ok(())
+}
 
-    let tokens: rust::Tokens = quote! {
-        a
-            $(ref _tokens =>)
-        b
-    };
+#[test]
+fn test_indentation_cancelled() -> fmt::Result {
+    let mut tokens = rust::Tokens::new();
+    tokens.append("a");
+    tokens.indent();
+    tokens.unindent();
+    tokens.append("b");
+    assert_eq!(tokens, vec![static_("a"), push(), static_("b")]);
 
-    assert_eq! {
-        tokens,
-        vec![
-            static_("a"),
-            static_("b")
-        ]
-    };
+    // An explicit push ahead of the indentation is kept.
+    let mut tokens = rust::Tokens::new();
+    tokens.append("a");
+    tokens.push();
+    tokens.indent();
+    tokens.unindent();
+    tokens.append("b");
+    assert_eq!(tokens, vec![static_("a"), push(), static_("b")]);
+
+    // So is a line inside of the indented block.
+    let mut tokens = rust::Tokens::new();
+    tokens.append("a");
+    tokens.indent();
+    tokens.line();
+    tokens.unindent();
+    tokens.append("b");
+    assert_eq!(tokens, vec![static_("a"), line(), static_("b")]);
+    assert_eq!(vec!["a", "", "b"], tokens.to_file_vec()?);
+
+    // Nothing is left behind in an empty stream.
+    let mut tokens = rust::Tokens::new();
+    tokens.line();
+    tokens.indent();
+    tokens.unindent();
+    assert_eq!(tokens, Vec::<genco::tokens::Item>::new());
+
+    Ok(())
+}
+
+#[test]
+fn test_indentation_empty_extend() {
+    let empty = rust::Tokens::new();
+
+    let mut pushed = rust::Tokens::new();
+    pushed.push();
+
+    let mut lined = rust::Tokens::new();
+    lined.line();
+
+    for (inner, expected) in [(empty, push()), (pushed, push()), (lined, line())] {
+        for by_ref in [true, false] {
+            let mut tokens = rust::Tokens::new();
+            tokens.append("a");
+            tokens.indent();
+
+            if by_ref {
+                tokens.append(&inner);
+            } else {
+                tokens.append(inner.clone());
+            }
+
+            tokens.unindent();
+            tokens.append("b");
+
+            assert_eq!(tokens, vec![static_("a"), expected.clone(), static_("b")]);
+        }
+    }
 }
 
 #[test]

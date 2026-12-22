@@ -664,6 +664,8 @@ where
 
     /// Internal function to modify the indentation of the token stream.
     fn indentation(&mut self, mut n: i16) {
+        let mut line = false;
+
         let item = loop {
             // flush all whitespace preceeding the indentation change.
             let Some(item) = self.items.pop() else {
@@ -673,16 +675,22 @@ where
             match &item.kind {
                 Kind::Push => continue,
                 Kind::Space => continue,
-                Kind::Line => continue,
-                Kind::Indentation(u) => n += u,
+                Kind::Line => line = true,
+                Kind::Indentation(u) => n = n.saturating_add(*u),
                 _ => break Some(item),
             }
         };
 
+        let empty = item.is_none();
         self.items.extend(item);
 
         if n != 0 {
             self.items.push(Item::new(Kind::Indentation(n)));
+        } else if !empty {
+            // The indentations cancel out, so the line break which they imply
+            // has to be kept explicitly.
+            self.items
+                .push(if line { Item::line() } else { Item::push() });
         }
     }
 }
