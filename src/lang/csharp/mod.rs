@@ -93,37 +93,20 @@ impl_lang! {
     }
 
     Import(Import) {
-        fn format(&self, out: &mut fmt::Formatter<'_>, config: &Config, format: &Format) -> fmt::Result {
-            {
-                let qualified = self.qualified || is_qualified(config, format, &self.namespace, &self.name);
+        fn format(&self, out: &mut fmt::Formatter<'_>, _: &Config, format: &Format) -> fmt::Result {
+            let qualified = self.qualified
+                || match format.imported_names.get(self.name.as_ref()) {
+                    Some(resolved) => resolved.as_deref() != Some(self.namespace.as_ref()),
+                    None => false,
+                };
 
-                if qualified {
-                    out.write_str(&self.namespace)?;
-                    out.write_str(SEP)?;
-                }
+            if qualified {
+                out.write_str(&self.namespace)?;
+                out.write_str(SEP)?;
             }
 
             out.write_str(&self.name)?;
-
-            return Ok(());
-
-            fn is_qualified(config: &Config, format: &Format, namespace: &str, name: &str) -> bool {
-                // Name is in current namespace. No need to qualify.
-                if let Some(config) = &config.namespace {
-                    if &**config == namespace {
-                        return false;
-                    }
-                }
-
-                if let Some(imported) = format.imported_names.get(name) {
-                    // a conflicting name is in the namespace.
-                    if imported != namespace {
-                        return true;
-                    }
-                }
-
-                false
-            }
+            Ok(())
         }
     }
 }
@@ -134,11 +117,9 @@ const SEP: &str = ".";
 /// State using during formatting of C# language items.
 #[derive(Debug, Default)]
 pub struct Format {
-    /// Keeping track of names which have been imported, do determine whether
-    /// their use has to be qualified or not.
-    ///
-    /// A missing name means that it has to be used in a qualified manner.
-    imported_names: BTreeMap<String, String>,
+    /// Maps a simple name to the namespace it refers to when written bare, or
+    /// to `None` if writing it bare would be ambiguous.
+    imported_names: BTreeMap<String, Option<String>>,
 }
 
 /// Config data for Csharp formatting.
@@ -189,7 +170,7 @@ impl Csharp {
         out: &mut Tokens,
         tokens: &Tokens,
         config: &Config,
-        imported_names: &mut BTreeMap<String, String>,
+        imported_names: &mut BTreeMap<String, Option<String>>,
     ) {
         let mut modules = BTreeSet::new();
 
@@ -201,28 +182,50 @@ impl Csharp {
             return;
         }
 
-        let mut imported = BTreeSet::new();
+        // Types in the configured namespace, or in one enclosing it, take
+        // precedence over `using` directives. The nearest one wins.
+        let mut declared = BTreeMap::new();
+        let mut scope = config.namespace.as_deref();
 
-        for (namespace, name) in modules {
+        while let Some(namespace) = scope {
+            for &(_, name) in modules.iter().filter(|(n, _)| *n == namespace) {
+                declared.entry(name).or_insert(namespace);
+            }
+
+            scope = namespace.rsplit_once(SEP).map(|(parent, _)| parent);
+        }
+
+        let mut resolved = declared.clone();
+        let mut used = BTreeSet::new();
+
+        for &(namespace, name) in &modules {
             if Some(namespace) == config.namespace.as_deref() {
                 continue;
             }
 
-            match imported_names.get(name) {
-                // already imported...
-                Some(existing) if existing == namespace => continue,
-                // already imported, as something else...
-                Some(_) => continue,
-                _ => {}
+            // the name already refers to a type somewhere else.
+            if *resolved.entry(name).or_insert(namespace) != namespace {
+                continue;
             }
 
-            if !imported.contains(namespace) {
+            if used.insert(namespace) {
                 quote_in!(*out => using $namespace;);
                 out.push();
-                imported.insert(namespace);
             }
+        }
 
-            imported_names.insert(name.to_string(), namespace.to_string());
+        for (&name, &namespace) in &resolved {
+            imported_names.insert(name.to_string(), Some(namespace.to_string()));
+        }
+
+        // A name found in two namespaces which are both in use is ambiguous.
+        for (namespace, name) in modules {
+            if used.contains(namespace)
+                && !declared.contains_key(name)
+                && resolved.get(name) != Some(&namespace)
+            {
+                imported_names.insert(name.to_string(), None);
+            }
         }
 
         out.line();
@@ -230,6 +233,9 @@ impl Csharp {
 }
 
 /// The import of a C# type `using System.IO;`.
+///
+/// A type is written with its namespace if its name alone would refer to another
+/// type, or be ambiguous.
 ///
 /// # Examples
 ///

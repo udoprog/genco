@@ -85,11 +85,15 @@ impl_lang! {
     Import(Import) {
         fn format(&self, out: &mut fmt::Formatter<'_>, config: &Config, format: &Format) -> fmt::Result {
             let file_package = config.package.as_ref().map(|p| p.as_ref());
-            let imported = format.imported.get(self.name.as_ref()).map(String::as_str);
-            let pkg = Some(self.package.as_ref());
+            let package = self.package.as_ref();
 
-            if &*self.package != JAVA_LANG && imported != pkg && file_package != pkg {
-                out.write_str(self.package.as_ref())?;
+            let bare = match format.imported.get(self.name.as_ref()) {
+                Some(resolved) => resolved == package,
+                None => package == JAVA_LANG || file_package == Some(package),
+            };
+
+            if !bare {
+                out.write_str(package)?;
                 out.write_str(SEP)?;
             }
 
@@ -105,7 +109,7 @@ const SEP: &str = ".";
 /// Format state for Java.
 #[derive(Debug, Default)]
 pub struct Format {
-    /// Types which has been imported into the local namespace.
+    /// Maps a simple name to the package it refers to when written bare.
     imported: BTreeMap<String, String>,
 }
 
@@ -179,7 +183,13 @@ impl Java {
         let file_package = config.package.as_ref().map(|p| p.as_ref());
 
         for import in tokens.iter_lang() {
-            modules.insert((import.package.clone(), import.name.clone()));
+            // Types in the current package are not imported, but an import of
+            // the same name would shadow them.
+            if Some(&*import.package) == file_package {
+                imported.insert(import.name.to_string(), import.package.to_string());
+            } else {
+                modules.insert((import.package.clone(), import.name.clone()));
+            }
         }
 
         if modules.is_empty() {
@@ -187,15 +197,7 @@ impl Java {
         }
 
         for (package, name) in modules {
-            if imported.contains_key(&*name) {
-                continue;
-            }
-
-            if &*package == JAVA_LANG {
-                continue;
-            }
-
-            if Some(&*package) == file_package {
+            if &*package == JAVA_LANG || imported.contains_key(&*name) {
                 continue;
             }
 
@@ -210,6 +212,10 @@ impl Java {
 }
 
 /// The import of a Java type `import java.util.Optional;`.
+///
+/// A name refers to only one type in a file. A type in the file's own package
+/// takes it first, then an imported one, then one in `java.lang`. The others
+/// are written with their full package.
 ///
 /// # Examples
 ///

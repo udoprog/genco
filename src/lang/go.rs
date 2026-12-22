@@ -109,8 +109,15 @@ impl_lang! {
 
     Import(Import) {
         fn format(&self, out: &mut fmt::Formatter<'_>, _: &Config, _: &Format) -> fmt::Result {
-            if let Some(module) = self.module.rsplit(MODULE_SEP).next() {
-                out.write_str(module)?;
+            let package = match &self.alias {
+                // a dot import brings names into scope without a prefix.
+                Some(alias) if &**alias == SEP => None,
+                Some(alias) => Some(&**alias),
+                None => self.module.rsplit(MODULE_SEP).next(),
+            };
+
+            if let Some(package) = package {
+                out.write_str(package)?;
                 out.write_str(SEP)?;
             }
 
@@ -129,6 +136,47 @@ pub struct Import {
     module: ItemStr,
     /// Name imported.
     name: ItemStr,
+    /// Name the module is imported as.
+    alias: Option<ItemStr>,
+}
+
+impl Import {
+    /// Import the module under another name, like `import t "text/template"`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use genco::prelude::*;
+    ///
+    /// let text = go::import("text/template", "Template").with_alias("text");
+    /// let html = go::import("html/template", "Template");
+    ///
+    /// let toks = quote! {
+    ///     var a $text
+    ///     var b $html
+    /// };
+    ///
+    /// assert_eq!(
+    ///     vec![
+    ///         "import \"html/template\"",
+    ///         "import text \"text/template\"",
+    ///         "",
+    ///         "var a text.Template",
+    ///         "var b template.Template",
+    ///     ],
+    ///     toks.to_file_vec()?
+    /// );
+    /// # Ok::<_, genco::fmt::Error>(())
+    /// ```
+    pub fn with_alias<A>(self, alias: A) -> Self
+    where
+        A: Into<ItemStr>,
+    {
+        Self {
+            alias: Some(alias.into()),
+            ..self
+        }
+    }
 }
 
 /// Format for Go.
@@ -155,15 +203,19 @@ impl Go {
         let mut modules = BTreeSet::new();
 
         for import in tokens.iter_lang() {
-            modules.insert(&import.module);
+            modules.insert((&import.module, import.alias.as_ref()));
         }
 
         if modules.is_empty() {
             return;
         }
 
-        for module in modules {
-            quote_in!(*out => import $(quoted(module)));
+        for (module, alias) in modules {
+            match alias {
+                Some(alias) => quote_in!(*out => import $alias $(quoted(module))),
+                None => quote_in!(*out => import $(quoted(module))),
+            }
+
             out.push();
         }
 
@@ -172,6 +224,11 @@ impl Go {
 }
 
 /// The import of a Go type `import "foo/bar"`.
+///
+/// Names are prefixed with the last element of the module path. Two modules
+/// ending in the same element, like `text/template` and `html/template`, don't
+/// compile together unless one is given another name with
+/// [`Import::with_alias`].
 ///
 /// # Examples
 ///
@@ -202,5 +259,6 @@ where
     Import {
         module: module.into(),
         name: name.into(),
+        alias: None,
     }
 }

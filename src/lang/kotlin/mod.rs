@@ -103,14 +103,15 @@ impl_lang! {
     Import(Import) {
         fn format(&self, out: &mut fmt::Formatter<'_>, config: &Config, format: &Format) -> fmt::Result {
             let file_package = config.package.as_ref().map(|p| p.as_ref());
-            let imported = format.imported.get(self.name.as_ref()).map(String::as_str);
-            let current_package = Some(self.package.as_ref());
+            let package = self.package.as_ref();
 
-            // Determine if we need to use the fully qualified name (FQN).
-            // Use FQN if the class is not in the current package and has not been imported.
-            // Or if a class with the same name has been imported from a different package.
-            if file_package != current_package && imported != current_package {
-                out.write_str(self.package.as_ref())?;
+            let bare = match format.imported.get(self.name.as_ref()) {
+                Some(resolved) => resolved == package,
+                None => file_package == Some(package),
+            };
+
+            if !bare {
+                out.write_str(package)?;
                 out.write_str(".")?;
             }
 
@@ -123,8 +124,7 @@ impl_lang! {
 /// Formatting state for Kotlin.
 #[derive(Debug, Default)]
 pub struct Format {
-    /// Types which have been imported into the local namespace.
-    /// Maps a simple name to its full package.
+    /// Maps a simple name to the package it refers to when written bare.
     imported: BTreeMap<String, String>,
 }
 
@@ -200,26 +200,21 @@ impl Kotlin {
         let file_package = config.package.as_ref().map(|p| p.as_ref());
 
         for import in tokens.iter_lang() {
-            // Don't import if the type is in the current package
+            // Types in the current package are not imported, but an import of
+            // the same name would shadow them.
             if Some(import.package.as_ref()) == file_package {
-                continue;
+                imported.insert(import.name.to_string(), import.package.to_string());
+            } else {
+                to_import.insert(import.clone());
             }
-
-            // Don't import if a class with the same name is already imported from another package.
-            if let Some(existing_package) = imported.get(import.name.as_ref()) {
-                if existing_package != import.package.as_ref() {
-                    continue;
-                }
-            }
-
-            to_import.insert(import.clone());
-        }
-
-        if to_import.is_empty() {
-            return;
         }
 
         for import in to_import {
+            // Only one package can be imported for any given name.
+            if imported.contains_key(import.name.as_ref()) {
+                continue;
+            }
+
             // import statements in Kotlin do not have semicolons
             quote_in!(*out => import $(&import.package).$(&import.name));
             out.push();
@@ -231,6 +226,9 @@ impl Kotlin {
 }
 
 /// Create a new Kotlin import.
+///
+/// Only one type of a given name can be imported, and none if the file's own
+/// package has one. The others are written with their full package.
 ///
 /// # Examples
 ///
