@@ -67,7 +67,7 @@ impl Cursor {
             start: self.start,
             end: LineColumn {
                 line: self.start.line,
-                column: self.start.column + 1,
+                column: self.start.column.saturating_add(1),
             },
         }
     }

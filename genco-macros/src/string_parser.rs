@@ -1,7 +1,6 @@
 //! Helper to parse quoted strings.
 
 use core::cell::{Cell, RefCell};
-use core::fmt::Write;
 
 use proc_macro2::extra::DelimSpan;
 use proc_macro2::{Span, TokenStream, TokenTree};
@@ -26,7 +25,7 @@ pub(crate) struct Options {
 fn adjust_start(start: LineColumn) -> LineColumn {
     LineColumn {
         line: start.line,
-        column: start.column + 1,
+        column: start.column.saturating_add(1),
     }
 }
 
@@ -154,7 +153,7 @@ impl<'a> Encoder<'a> {
         to: Option<LineColumn>,
     ) -> Result<()> {
         self.flush_whitespace(Some(from), to)?;
-        write!(self.buf.borrow_mut(), "{tt}").unwrap();
+        self.buf.borrow_mut().push_str(&tt.to_string());
         Ok(())
     }
 

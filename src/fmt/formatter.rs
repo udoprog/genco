@@ -126,13 +126,13 @@ impl<'a> Formatter<'a> {
 
     /// Push a space.
     fn space(&mut self) {
-        self.spaces += 1;
+        self.spaces = self.spaces.saturating_add(1);
     }
 
     /// Increase indentation level.
     fn indentation(&mut self, n: i16) {
         self.push();
-        self.indent += n;
+        self.indent = self.indent.saturating_add(n);
     }
 
     /// Internal function for formatting.
@@ -294,15 +294,15 @@ impl<'a> Formatter<'a> {
 
             match self.config.indentation {
                 Indentation::Space(n) => {
-                    spaces += level * n;
+                    spaces = spaces.saturating_add(level.saturating_mul(n));
                 }
                 Indentation::Tab => {
                     let mut tabs = level;
 
                     while tabs > 0 {
                         let len = usize::min(tabs, TABS.len());
-                        self.write.write_str(&TABS[0..len])?;
-                        tabs -= len;
+                        self.write.write_str(TABS.get(..len).unwrap_or(TABS))?;
+                        tabs = tabs.saturating_sub(len);
                     }
                 }
             }
@@ -310,8 +310,8 @@ impl<'a> Formatter<'a> {
 
         while spaces > 0 {
             let len = usize::min(spaces, SPACES.len());
-            self.write.write_str(&SPACES[0..len])?;
-            spaces -= len;
+            self.write.write_str(SPACES.get(..len).unwrap_or(SPACES))?;
+            spaces = spaces.saturating_sub(len);
         }
 
         Ok(())

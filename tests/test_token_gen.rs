@@ -716,3 +716,31 @@ fn test_lines() -> fmt::Result {
 
     Ok(())
 }
+
+/// Indentation saturates instead of overflowing, both when indentations are
+/// merged and when the formatter adds them up.
+#[test]
+fn test_indentation_saturates() -> genco::fmt::Result {
+    let expected = format!("{}a", " ".repeat(i16::MAX as usize * 4));
+
+    let mut merged = Tokens::<()>::new();
+
+    for _ in 0..40_000 {
+        merged.indent();
+    }
+
+    merged.append("a");
+    assert_eq!(merged.to_string()?, expected);
+
+    let mut separated = Tokens::<()>::new();
+
+    for _ in 0..40_000 {
+        separated.indent();
+        // Writes nothing, but keeps the indentations from being merged.
+        separated.append("");
+    }
+
+    separated.append("a");
+    assert_eq!(separated.to_string()?, expected);
+    Ok(())
+}

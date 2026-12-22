@@ -478,7 +478,7 @@ impl<'a> Quote<'a> {
 
         encoder.encode(cursor.first_character(), Ast::DelimiterOpen { delimiter })?;
 
-        self.parse_inner(encoder, input, group_depth + 1)?;
+        self.parse_inner(encoder, input, group_depth.saturating_add(1))?;
 
         encoder.encode(cursor.last_character(), Ast::DelimiterClose { delimiter })?;
 
